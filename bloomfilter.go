@@ -99,10 +99,13 @@ func (bf *BloomFilter) getHashValues(item string) []uint {
 	h.Write([]byte(item))
 	hash := h.Sum(nil)
 	
+	// Double hashing: two independent halves of the digest give k positions
+	h1 := binary.BigEndian.Uint64(hash[0:8])
+	h2 := binary.BigEndian.Uint64(hash[8:16])
+
 	result := make([]uint, bf.k)
 	for i := uint(0); i < bf.k; i++ {
-		// Use different parts of the hash for each hash function
-		value := binary.BigEndian.Uint64(append(hash[:8], byte(i)))
+		value := h1 + uint64(i)*h2
 		result[i] = uint(value % uint64(bf.m))
 	}
 	
