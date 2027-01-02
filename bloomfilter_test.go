@@ -45,3 +45,31 @@ func TestFalsePositiveRateIsCloseToTarget(t *testing.T) {
 		t.Fatalf("false positive rate %.4f is well above the 0.01 target", rate)
 	}
 }
+
+func TestNewBloomFilterHandlesBadInputs(t *testing.T) {
+	cases := []struct {
+		name  string
+		items int
+		rate  float64
+	}{
+		{"zero items", 0, 0.01},
+		{"negative items", -5, 0.01},
+		{"zero rate", 100, 0},
+		{"rate of one", 100, 1},
+		{"rate above one", 100, 1.5},
+		{"negative rate", 100, -0.1},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			bf := NewBloomFilter(c.items, c.rate)
+			if bf.m == 0 || bf.k == 0 {
+				t.Fatalf("got m=%d k=%d, want both above zero", bf.m, bf.k)
+			}
+			bf.Add("apple")
+			if !bf.Contains("apple") {
+				t.Fatal("added item not found")
+			}
+		})
+	}
+}

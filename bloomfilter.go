@@ -22,6 +22,15 @@ type BloomFilter struct {
 
 // NewBloomFilter creates a new Bloom filter with optimal size and hash count
 func NewBloomFilter(expectedItems int, falsePositiveRate float64) *BloomFilter {
+	// Zero items or a rate outside (0, 1) would give a zero-size filter or
+	// a zero hash count, so fall back to safe defaults.
+	if expectedItems <= 0 {
+		expectedItems = 1
+	}
+	if !(falsePositiveRate > 0 && falsePositiveRate < 1) {
+		falsePositiveRate = 0.01
+	}
+
 	m := uint(math.Ceil(-float64(expectedItems) * math.Log(falsePositiveRate) / math.Pow(math.Log(2), 2)))
 	k := uint(math.Ceil(math.Log(2) * float64(m) / float64(expectedItems)))
 	
